@@ -31,6 +31,9 @@ class Control_Dimensions extends Base_Data_Control {
 			$value['value']['left'] = strlen( $value['value']['left'] ) ? intval( $value['value']['left'] ) : '';
 			$value['value']['linked'] = wp_validate_boolean( $value['value']['linked'] );
 		}
+		if ( isset( $value['unit'] ) ) {
+			$value['unit'] = Utils::sanitize_control_css_unit( $value['unit'], $control );
+		}
 		return $value;
 	}
 	

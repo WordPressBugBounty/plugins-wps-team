@@ -26,6 +26,12 @@ trait AJAX_Handler {
             'remove_demo_data',
             'purge_cache',
             'get_template_status',
+            'get_shortcodes',
+            'update_shortcode',
+            'create_shortcode',
+            'delete_shortcode',
+            'clone_shortcode',
+            'temp_save_settings',
         ];
     }
 

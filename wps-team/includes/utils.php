@@ -368,6 +368,112 @@ class Utils {
      * Normalize a stored color into a CSS-safe rgb()/rgba() value.
      * Accepts #hex, hex without #, rgb/rgba, and leaves other values untouched.
      */
+    /**
+     * CSS length/angle/time units allowed when a control has no size_units list.
+     *
+     * @return string[]
+     */
+    public static function get_allowed_css_units() {
+        return [
+            'px',
+            '%',
+            'em',
+            'rem',
+            'vw',
+            'vh',
+            'vmin',
+            'vmax',
+            'ch',
+            'ex',
+            'cm',
+            'mm',
+            'in',
+            'pt',
+            'pc',
+            'deg',
+            'rad',
+            'grad',
+            'turn',
+            's',
+            'ms',
+            'fr'
+        ];
+    }
+
+    /**
+     * Return $unit only if it is in the allowlist; otherwise an empty string.
+     *
+     * @param mixed    $unit
+     * @param string[] $allowed
+     * @return string
+     */
+    public static function sanitize_css_unit( $unit, $allowed = [] ) {
+        if ( !is_string( $unit ) ) {
+            return '';
+        }
+        $unit = trim( $unit );
+        if ( $unit === '' ) {
+            return '';
+        }
+        $allowed_units = [];
+        if ( is_array( $allowed ) ) {
+            foreach ( $allowed as $item ) {
+                if ( is_string( $item ) && $item !== '' ) {
+                    $allowed_units[] = $item;
+                }
+            }
+        }
+        if ( empty( $allowed_units ) ) {
+            $allowed_units = self::get_allowed_css_units();
+        }
+        return ( in_array( $unit, $allowed_units, true ) ? $unit : '' );
+    }
+
+    /**
+     * Sanitize a control "unit" against that control's size_units (or a safe default).
+     *
+     * @param mixed $unit
+     * @param array $control
+     * @return string
+     */
+    public static function sanitize_control_css_unit( $unit, array $control ) {
+        $allowed = [];
+        if ( !empty( $control['size_units'] ) && is_array( $control['size_units'] ) ) {
+            $allowed = $control['size_units'];
+        }
+        $sanitized = self::sanitize_css_unit( $unit, $allowed );
+        if ( $sanitized !== '' ) {
+            return $sanitized;
+        }
+        if ( !empty( $control['unit'] ) && is_string( $control['unit'] ) ) {
+            $from_default = self::sanitize_css_unit( $control['unit'], $allowed );
+            if ( $from_default !== '' ) {
+                return $from_default;
+            }
+        }
+        foreach ( $allowed as $item ) {
+            if ( is_string( $item ) && $item !== '' ) {
+                return $item;
+            }
+        }
+        return '';
+    }
+
+    /**
+     * Print generated CSS inside a style tag after neutralizing HTML breakout.
+     *
+     * @param string $css
+     * @param string $class
+     */
+    public static function print_style_tag( $css, $class = 'wpspeedo-team--customized' ) {
+        $css = self::validate_css( ( is_string( $css ) ? $css : '' ) );
+        if ( $css === '' ) {
+            return;
+        }
+        printf( '<style class="%s">%s</style>', esc_attr( $class ), $css );
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+    }
+
     public static function normalize_css_color( $color ) {
         if ( !is_string( $color ) ) {
             return $color;
@@ -1282,11 +1388,16 @@ class Utils {
 
     public static function validate_css( string $css ) {
         $css = trim( (string) wp_unslash( $css ) );
-        if ( empty( $css ) ) {
+        if ( $css === '' ) {
             return '';
         }
         $css = preg_replace( '#<script(.*?)>(.*?)</script>#is', '', $css );
         $css = preg_replace( '#<style(.*?)>(.*?)</style>#is', '', $css );
+        $css = wp_strip_all_tags( $css );
+        $css = str_replace( '<', '', $css );
+        if ( $css === '' || strpos( $css, '</' ) !== false ) {
+            return '';
+        }
         return $css;
     }
 

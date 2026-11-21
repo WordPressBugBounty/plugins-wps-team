@@ -47,20 +47,14 @@ class Shortcode_Loader extends Attribute_Manager {
             $assets_model = plugin()->assets->set_settings( $this->settings );
             $assets_model->load_fonts_on_preview( $this->settings );
             $css = $assets_model->get_custom_css( $this->id );
-            if ( !empty( $css ) ) {
-                printf( '<style class="%s">%s</style>', 'wpspeedo-team--customized', $css );
-            }
-            // phpcs:ignore WordPress.Security.EscapeOutput
+            Utils::print_style_tag( $css );
         } else {
             if ( $this->mode == 'builder' ) {
                 $this->load_public_template();
                 $assets_model = plugin()->assets->set_settings( $this->settings );
                 $assets_model->load_fonts_on_preview( $this->settings );
                 $css = $assets_model->get_custom_css( $this->id );
-                if ( !empty( $css ) ) {
-                    printf( '<style class="%s">%s</style>', 'wpspeedo-team--customized', $css );
-                }
-                // phpcs:ignore WordPress.Security.EscapeOutput
+                Utils::print_style_tag( $css );
             } else {
                 $this->load_public_template();
                 if ( empty( plugin()->assets->get_data() ) ) {

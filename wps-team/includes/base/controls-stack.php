@@ -973,7 +973,7 @@ abstract class Controls_Stack extends Base_Object {
 				}
 
 				if ( isset($setting['unit']) ) {
-					$settings[ $control['name'] ]['unit'] = $setting['unit'];
+					$settings[ $control['name'] ]['unit'] = Utils::sanitize_control_css_unit( $setting['unit'], $control );
 				}
 
 			}
@@ -1006,9 +1006,16 @@ abstract class Controls_Stack extends Base_Object {
 			} else {
 				$_settings[ $control['name'] ] = [ 'value' => $setting['value'] ];
 			}
-			
-			if ( ! empty($setting['unit']) ) {
-				$_settings[ $control['name'] ][ 'unit' ] = $setting['unit'];
+
+			$unit_source = '';
+			if ( ! empty( $setting['unit'] ) ) {
+				$unit_source = $setting['unit'];
+			} elseif ( ! empty( $_settings[ $control['name'] ]['unit'] ) ) {
+				$unit_source = $_settings[ $control['name'] ]['unit'];
+			}
+
+			if ( $unit_source !== '' ) {
+				$_settings[ $control['name'] ]['unit'] = Utils::sanitize_control_css_unit( $unit_source, $control );
 			}
 
 		}

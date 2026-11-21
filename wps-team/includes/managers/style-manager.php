@@ -56,7 +56,9 @@ abstract class Style_Manager extends Attribute_Manager {
     
                 if ( $matches[1] && isset( $setting[ $matches[1] ] ) ) {
                     $parsed_value = $setting[ $matches[1] ];
-                    if ( is_string( $parsed_value ) && stripos( $css_property, 'color' ) !== false ) {
+                    if ( $matches[1] === 'unit' ) {
+                        $parsed_value = Utils::sanitize_css_unit( is_string( $parsed_value ) ? $parsed_value : '' );
+                    } elseif ( is_string( $parsed_value ) && stripos( $css_property, 'color' ) !== false ) {
                         $parsed_value = Utils::normalize_css_color( $parsed_value );
                     }
                 }
@@ -158,12 +160,18 @@ abstract class Style_Manager extends Attribute_Manager {
 
             $font_size = $this->get_setting( $setting_base . 'font_size' . $_device, 'all' );
             if ( !empty( $font_size ) && !empty( $font_size['unit'] ) && ( !empty($font_size['value']) || $font_size['value'] == 0 ) ) {
-                $this->add_style_row( $selector, sprintf( '%s:%s%s !important', 'font-size', $font_size['value'], $font_size['unit'] ), $device );
+                $font_size_unit = Utils::sanitize_css_unit( $font_size['unit'] );
+                if ( $font_size_unit !== '' ) {
+                    $this->add_style_row( $selector, sprintf( '%s:%s%s !important', 'font-size', $font_size['value'], $font_size_unit ), $device );
+                }
             }
 
             $line_height = $this->get_setting( $setting_base . 'line_height' . $_device, 'all' );
             if ( !empty( $line_height ) && !empty( $line_height['unit'] ) && ( !empty($line_height['value']) || $line_height['value'] == 0 ) ) {
-                $this->add_style_row( $selector, sprintf( '%s:%s%s !important', 'line-height', $line_height['value'], $line_height['unit'] ), $device );
+                $line_height_unit = Utils::sanitize_css_unit( $line_height['unit'] );
+                if ( $line_height_unit !== '' ) {
+                    $this->add_style_row( $selector, sprintf( '%s:%s%s !important', 'line-height', $line_height['value'], $line_height_unit ), $device );
+                }
             }
 
             $letter_spacing = $this->get_setting( $setting_base . 'letter_spacing' . $_device );
@@ -177,8 +185,8 @@ abstract class Style_Manager extends Attribute_Manager {
 
     public function add_dimension_style( $selector, $prop, $setting_key, $device = '' ) {
         $setting_key_resolved = $device ? $setting_key . '_' . $device : $setting_key;
-        $unit = $this->get_setting( $setting_key_resolved, 'unit' );
-        if ( empty( $unit ) ) {
+        $unit = Utils::sanitize_css_unit( $this->get_setting( $setting_key_resolved, 'unit' ) );
+        if ( $unit === '' ) {
             $unit = 'px';
         }
         $value = $this->get_setting( $setting_key_resolved );

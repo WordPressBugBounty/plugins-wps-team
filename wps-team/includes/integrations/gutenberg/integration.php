@@ -33,8 +33,7 @@ class Integration_Gutenberg extends Integration {
 
     public function render_wpspeedo_block( $attributes ) {
 
-        // phpcs:ignore WordPress.Security.NonceVerification
-        if ( !empty($_REQUEST['action']) && $_REQUEST['action'] == 'wps_team_block_data' ) {
+        if ( $this->should_enable_builder_mode() ) {
             global $wps_team_is_builder;
             $wps_team_is_builder = true;
         }
@@ -48,6 +47,22 @@ class Integration_Gutenberg extends Integration {
             return Integration::render_shortcode( $shortcode_id );
         }
 
+    }
+
+    /**
+     * Builder CSS is only for the block editor preview, not public requests.
+     */
+    protected function should_enable_builder_mode() {
+        // phpcs:ignore WordPress.Security.NonceVerification
+        if ( empty( $_REQUEST['action'] ) || $_REQUEST['action'] !== 'wps_team_block_data' ) {
+            return false;
+        }
+
+        if ( ! defined( 'REST_REQUEST' ) || ! REST_REQUEST ) {
+            return false;
+        }
+
+        return current_user_can( 'edit_posts' );
     }
 
     public function editor_assets() {

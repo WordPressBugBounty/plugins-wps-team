@@ -4,7 +4,7 @@ Contributors: wpspeedo, freemius
 Tags: team members, team showcase, WordPress team plugin, staff directory, team slider
 Requires at least: 5.9
 Tested up to: 7.1
-Stable tag: 4.2.2
+Stable tag: 4.2.3
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -272,6 +272,12 @@ Using the [WordPress.org](https://wordpress.org/support/plugin/wps-team/) suppor
 15. Plugin Settings Panel – Configure the Team Members WordPress plugin options
 
 == Changelog ==
+
+4.2.3 - 22-11-2026
+* Security: Shortcode create, update, clone, and delete now require the manage_options capability.
+* Security: CSS size units are validated against an allowlist on save and when generating styles.
+* Security: Builder and preview CSS is sanitized before output to prevent stored XSS.
+* Security: Gutenberg block preview only enables builder mode for authenticated REST editor requests.
 
 4.2.2 - 13-10-2026
 * Security: Emergency Freemius SDK upgrade to 2.13.5. Admin notices now escape untrusted output, and only administrators can opt in.

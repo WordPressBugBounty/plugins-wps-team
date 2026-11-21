@@ -6,7 +6,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-13 13:18+0000\n"
+"POT-Creation-Date: 2026-11-21 19:55+0000\n"
 "X-Poedit-Basepath: ..\n"
 "X-Poedit-KeywordsList: __;_e;_ex:1,2c;_n:1,2;_n_noop:1,2;_nx:1,2,4c;_nx_noop:1,2,3c;_x:1,2c;esc_attr__;esc_attr_e;esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
 "X-Poedit-SearchPath-0: .\n"
@@ -248,17 +248,17 @@ msgstr ""
 msgid "Team Shortcode <strong>%s</strong> not found"
 msgstr ""
 
-#: ../includes/utils.php:479
+#: ../includes/utils.php:570
 msgctxt "Dashboard"
 msgid "Template file is not found"
 msgstr ""
 
-#: ../includes/utils.php:1517
+#: ../includes/utils.php:1618
 msgid "An unexpected database error occurred."
 msgstr ""
 
 #. translators: %s: Database error message
-#: ../includes/utils.php:1519
+#: ../includes/utils.php:1620
 msgctxt "Dashboard"
 msgid "Database Error: %s"
 msgstr ""
@@ -978,27 +978,27 @@ msgctxt "Editor: Image Size"
 msgid "Apply"
 msgstr ""
 
-#: ../includes/controls/dimensions.php:44
+#: ../includes/controls/dimensions.php:47
 msgctxt "Editor: Dimension"
 msgid "Top"
 msgstr ""
 
-#: ../includes/controls/dimensions.php:45
+#: ../includes/controls/dimensions.php:48
 msgctxt "Editor: Dimension"
 msgid "Right"
 msgstr ""
 
-#: ../includes/controls/dimensions.php:46
+#: ../includes/controls/dimensions.php:49
 msgctxt "Editor: Dimension"
 msgid "Bottom"
 msgstr ""
 
-#: ../includes/controls/dimensions.php:47
+#: ../includes/controls/dimensions.php:50
 msgctxt "Editor: Dimension"
 msgid "Left"
 msgstr ""
 
-#: ../includes/controls/dimensions.php:48
+#: ../includes/controls/dimensions.php:51
 msgctxt "Editor: Dimension"
 msgid "Link Together"
 msgstr ""
@@ -2683,7 +2683,7 @@ msgctxt "Settings: Tools"
 msgid "Never show again"
 msgstr ""
 
-#: ../includes/notifications/notifications.php:86, ../includes/traits/ajax-handler.php:61
+#: ../includes/notifications/notifications.php:86, ../includes/traits/ajax-handler.php:67
 msgid "You do not have permission to perform this action."
 msgstr ""
 
@@ -2699,12 +2699,12 @@ msgstr ""
 msgid "I already did"
 msgstr ""
 
-#: ../includes/traits/ajax-handler.php:71
+#: ../includes/traits/ajax-handler.php:77
 msgctxt "Dashboard"
 msgid "Something is wrong, request not found"
 msgstr ""
 
-#: ../includes/traits/ajax-handler.php:89
+#: ../includes/traits/ajax-handler.php:95
 msgctxt "Public"
 msgid "Something is wrong, request not found"
 msgstr ""
@@ -4725,7 +4725,7 @@ msgstr ""
 msgid "WPS Team"
 msgstr ""
 
-#: ../includes/integrations/divi/module.php:21, ../includes/integrations/elementor/widget.php:36, ../includes/integrations/gutenberg/integration.php:69
+#: ../includes/integrations/divi/module.php:21, ../includes/integrations/elementor/widget.php:36, ../includes/integrations/gutenberg/integration.php:84
 msgid "Select Shortcode"
 msgstr ""
 
@@ -4742,11 +4742,11 @@ msgstr ""
 msgid "Content"
 msgstr ""
 
-#: ../includes/integrations/gutenberg/integration.php:67
+#: ../includes/integrations/gutenberg/integration.php:82
 msgid "WPS Team Members"
 msgstr ""
 
-#: ../includes/integrations/gutenberg/integration.php:68
+#: ../includes/integrations/gutenberg/integration.php:83
 msgid "Display Team Members in Grid, Carousel & Filter Layouts"
 msgstr ""
 

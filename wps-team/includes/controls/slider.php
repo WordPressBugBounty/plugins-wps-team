@@ -15,6 +15,9 @@ class Control_Slider extends Base_Data_Control {
 		if ( $value['value'] === '' ) return $value;
 		// Validation
 		if ( ! empty($value['value']) || $value['value'] == 0 ) $value['value'] = (float) $value['value'];
+		if ( isset( $value['unit'] ) ) {
+			$value['unit'] = Utils::sanitize_control_css_unit( $value['unit'], $control );
+		}
 		return $value;
 	}
 	

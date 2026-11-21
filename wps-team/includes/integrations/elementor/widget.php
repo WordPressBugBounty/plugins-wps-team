@@ -67,7 +67,9 @@ class Elementor_Widget extends \Elementor\Widget_Base {
 
         global $wps_team_is_builder;
 
-        if ( is_admin() ) $wps_team_is_builder = true;
+        if ( is_admin() && current_user_can( 'edit_posts' ) ) {
+            $wps_team_is_builder = true;
+        }
 
         $shortcode_id = $this->get_settings_for_display( 'shortcode_id' );
 
