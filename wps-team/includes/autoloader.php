@@ -47,6 +47,7 @@ class Autoloader {
 			'Admin_Sortable' => 'includes/admin/admin-sortable.php',
 			'Term_Order_Resolver' => 'includes/admin/term-order-resolver.php',
 			'API' => 'includes/admin/api.php',
+			'Shortcode_Usage' => 'includes/admin/shortcode-usage.php',
 			'AJAX_Loading' => 'includes/ajax-loading.php',
 			'Translations' => 'includes/translations.php',
 

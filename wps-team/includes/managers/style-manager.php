@@ -27,11 +27,11 @@ abstract class Style_Manager extends Attribute_Manager {
 
         $style = $device ? "style_$device" : 'style';
 
-        if ( array_key_exists($selector, $this->$style) && empty($this->$style[$selector]) ) {
-            $this->$style[$selector] = [];
+        if ( array_key_exists($selector, $this->$style) && empty($this->{$style}[$selector]) ) {
+            $this->{$style}[$selector] = [];
         }
 
-        $this->$style[$selector][] = $out_css_props;
+        $this->{$style}[$selector][] = $out_css_props;
     }
 
     public function add_style( $selector, $css_property, $setting_key, $field = 'value', $device = '' ) {

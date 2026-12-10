@@ -72,7 +72,7 @@ class Erase_Reset_Manager {
                 if ( is_wp_error( $result ) ) {
                     wp_send_json_error( $result->get_error_message(), 400 );
                 }
-                wp_cache_flush_group( 'wps_team' );
+                Utils::flush_plugin_cache();
             }
             
         }
@@ -87,15 +87,16 @@ class Erase_Reset_Manager {
         $roots = Utils::get_taxonomy_roots( true );
         $taxonomies = array_map( '\WPSpeedo_Team\Utils::get_taxonomy_name', $roots );
         
-        // Prepare placeholders for query
-        $placeholders = implode( ',', array_fill( 0, count( $taxonomies ), '%s' ) );
-
         // Get term IDs for these taxonomies
-        $sql = "SELECT t.term_id
+        $term_ids = $wpdb->get_col(
+            $wpdb->prepare(
+                "SELECT t.term_id
                 FROM {$wpdb->terms} AS t
                 INNER JOIN {$wpdb->term_taxonomy} AS tt ON t.term_id = tt.term_id
-                WHERE tt.taxonomy IN ($placeholders)";
-        $term_ids = $wpdb->get_col( $wpdb->prepare( $sql, ...$taxonomies ) );
+                WHERE tt.taxonomy IN (" . implode( ',', array_fill( 0, count( $taxonomies ), '%s' ) ) . ')',
+                ...$taxonomies
+            )
+        );
 
         if ( $term_ids === null ) {
             return new WP_Error( 'db_error', __( 'Database query failed while fetching term IDs.', 'wps-team' ) );
@@ -106,18 +107,32 @@ class Erase_Reset_Manager {
             return true;
         }
 
-        // Sanitize IDs for query
         $term_ids = array_map( 'absint', $term_ids );
-        $ids_placeholder = implode( ',', $term_ids );
 
-        // Delete term meta
-        $wpdb->query( "DELETE FROM {$wpdb->termmeta} WHERE term_id IN ($ids_placeholder)" );
+        // Delete term meta, term taxonomy rows, then the terms.
+        $wpdb->query(
+            $wpdb->prepare(
+                "DELETE FROM {$wpdb->termmeta} WHERE term_id IN (" . implode( ',', array_fill( 0, count( $term_ids ), '%d' ) ) . ')',
+                ...$term_ids
+            )
+        );
+        $wpdb->query(
+            $wpdb->prepare(
+                "DELETE FROM {$wpdb->term_taxonomy} WHERE term_id IN (" . implode( ',', array_fill( 0, count( $term_ids ), '%d' ) ) . ')',
+                ...$term_ids
+            )
+        );
+        $wpdb->query(
+            $wpdb->prepare(
+                "DELETE FROM {$wpdb->terms} WHERE term_id IN (" . implode( ',', array_fill( 0, count( $term_ids ), '%d' ) ) . ')',
+                ...$term_ids
+            )
+        );
 
-        // Delete term taxonomy
-        $wpdb->query( "DELETE FROM {$wpdb->term_taxonomy} WHERE term_id IN ($ids_placeholder)" );
-
-        // Delete terms
-        $wpdb->query( "DELETE FROM {$wpdb->terms} WHERE term_id IN ($ids_placeholder)" );
+        // The rows were removed with raw SQL, so drop their cached copies too.
+        foreach ( $taxonomies as $taxonomy ) {
+            clean_term_cache( $term_ids, $taxonomy );
+        }
 
         // Check for DB errors
         if ( $wpdb->last_error ) {
@@ -146,16 +161,21 @@ class Erase_Reset_Manager {
             return true; // Nothing to delete
         }
 
-        $post_ids_placeholders = implode( ',', array_map( 'absint', $post_ids ) );
+        $post_ids = array_map( 'absint', $post_ids );
 
         $gallery_meta_key = Utils::member_gallery_meta_key();
         $gallery_legacy   = Utils::member_gallery_meta_key_legacy();
 
         // Step 2: Get all featured image IDs + gallery attachment IDs
         $attachment_ids = $wpdb->get_col(
-            "SELECT meta_value FROM {$wpdb->postmeta} 
-            WHERE meta_key IN ('_thumbnail_id', '{$gallery_meta_key}', '{$gallery_legacy}') 
-            AND post_id IN ($post_ids_placeholders)"
+            $wpdb->prepare(
+                "SELECT meta_value FROM {$wpdb->postmeta}
+                WHERE meta_key IN ('_thumbnail_id', %s, %s)
+                AND post_id IN (" . implode( ',', array_fill( 0, count( $post_ids ), '%d' ) ) . ')',
+                $gallery_meta_key,
+                $gallery_legacy,
+                ...$post_ids
+            )
         );
 
         $all_attachment_ids = [];
@@ -186,11 +206,12 @@ class Erase_Reset_Manager {
         // Step 4: Delete gallery meta to prevent broken images
         $wpdb->query(
             $wpdb->prepare(
-                "DELETE FROM {$wpdb->postmeta} 
-                WHERE meta_key IN (%s, %s) 
-                AND post_id IN ($post_ids_placeholders)",
+                "DELETE FROM {$wpdb->postmeta}
+                WHERE meta_key IN (%s, %s)
+                AND post_id IN (" . implode( ',', array_fill( 0, count( $post_ids ), '%d' ) ) . ')',
                 $gallery_meta_key,
-                $gallery_legacy
+                $gallery_legacy,
+                ...$post_ids
             )
         );
 
@@ -221,21 +242,30 @@ class Erase_Reset_Manager {
             return true; // Nothing to delete
         }
 
-        $post_ids_placeholders = implode( ',', array_map( 'absint', $post_ids ) );
+        $post_ids = array_map( 'absint', $post_ids );
 
         // Step 2: Delete all post meta for team members
         $wpdb->query(
-            "DELETE FROM {$wpdb->postmeta} WHERE post_id IN ($post_ids_placeholders)"
+            $wpdb->prepare(
+                "DELETE FROM {$wpdb->postmeta} WHERE post_id IN (" . implode( ',', array_fill( 0, count( $post_ids ), '%d' ) ) . ')',
+                ...$post_ids
+            )
         );
 
         // Step 3: Delete the posts themselves
         $wpdb->query(
-            "DELETE FROM {$wpdb->posts} WHERE ID IN ($post_ids_placeholders)"
+            $wpdb->prepare(
+                "DELETE FROM {$wpdb->posts} WHERE ID IN (" . implode( ',', array_fill( 0, count( $post_ids ), '%d' ) ) . ')',
+                ...$post_ids
+            )
         );
 
         // Step 4: Clean up term relationships
         $wpdb->query(
-            "DELETE FROM {$wpdb->term_relationships} WHERE object_id IN ($post_ids_placeholders)"
+            $wpdb->prepare(
+                "DELETE FROM {$wpdb->term_relationships} WHERE object_id IN (" . implode( ',', array_fill( 0, count( $post_ids ), '%d' ) ) . ')',
+                ...$post_ids
+            )
         );
 
         // Step 5: Clear caches for the deleted posts
@@ -256,14 +286,14 @@ class Erase_Reset_Manager {
         $table_name = $wpdb->prefix . 'wps_team';
 
         // Step 1: Delete all rows
-        $deleted = $wpdb->query( "DELETE FROM {$table_name}" );
+        $deleted = $wpdb->query( "DELETE FROM {$table_name}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The plugin's own table name; %i needs WordPress 6.2.
 
         if ( $deleted === false ) {
             return new WP_Error( 'delete_failed', sprintf( 'Failed to delete rows from %s.', $table_name ) );
         }
 
         // Step 2: Reset auto-increment
-        $reset = $wpdb->query( "ALTER TABLE {$table_name} AUTO_INCREMENT = 1" );
+        $reset = $wpdb->query( "ALTER TABLE {$table_name} AUTO_INCREMENT = 1" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- The plugin's own table name; %i needs WordPress 6.2.
 
         if ( $reset === false ) {
             return new WP_Error( 'reset_failed', sprintf( 'Failed to reset auto-increment for %s.', $table_name ) );

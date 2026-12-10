@@ -32,6 +32,16 @@ return [
     'name' => _x('Name', 'Editor', 'wps-team'),
     'shortcode' => _x('Shortcode', 'Editor', 'wps-team'),
     'php-code' => _x('PHP Code', 'Editor', 'wps-team'),
+    'used-on' => _x('Used on', 'Editor', 'wps-team'),
+    'checking-pages' => _x('Checking pages…', 'Editor', 'wps-team'),
+    'not-used' => _x('Not used', 'Editor', 'wps-team'),
+    'usage-failed' => _x('Could not check pages.', 'Editor', 'wps-team'),
+    'usage-partial' => _x('Some pages may be missing. The check stopped early so a large site stays responsive.', 'Editor', 'wps-team'),
+    /* translators: %s: number of additional places */
+    'usage-show-more' => _x('Show %s more', 'Editor', 'wps-team'),
+    /* translators: %s: number of additional places not listed */
+    'usage-and-more' => _x('and %s more', 'Editor', 'wps-team'),
+    'usage-retry' => _x('Check again', 'Editor', 'wps-team'),
     'copied' => _x('Copied', 'Editor', 'wps-team'),
     'copy' => _x('Copy', 'Editor', 'wps-team'),
     'rename' => _x('Rename', 'Editor', 'wps-team'),

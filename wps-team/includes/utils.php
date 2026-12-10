@@ -103,7 +103,14 @@ class Utils {
         if ( empty( $post_type ) ) {
             $post_type = self::post_type_name();
         }
-        return sprintf( 'wps--meta-vals--%s_%s', $post_type, $meta_key );
+        // Core bumps the posts last_changed value whenever a post is saved,
+        // trashed or deleted, so publish/unpublish changes refresh the list.
+        return sprintf(
+            'wps--meta-vals--%s_%s:%s',
+            $post_type,
+            $meta_key,
+            wp_cache_get_last_changed( 'posts' )
+        );
     }
 
     public static function is_external_url( string $url ) {
@@ -581,8 +588,21 @@ class Utils {
         return new WP_Error('wpspeedo_team/template/not_found', _x( 'Template file is not found', 'Dashboard', 'wps-team' ));
     }
 
+    /**
+     * Transient name for a live preview. The editor sends a random key; it is
+     * only ever used inside the plugin's own preview namespace, so a request
+     * cannot read or overwrite any other transient by naming it.
+     */
+    public static function get_preview_transient_name( $temp_key ) {
+        $temp_key = sanitize_key( (string) $temp_key );
+        if ( !preg_match( '/^wps_team_[a-z0-9]{4,32}$/', $temp_key ) ) {
+            return '';
+        }
+        return 'wps_team_preview_' . substr( $temp_key, 9 );
+    }
+
     public static function get_temp_settings() {
-        $temp_key = self::get_shortcode_preview_key();
+        $temp_key = self::get_preview_transient_name( self::get_shortcode_preview_key() );
         if ( $temp_key ) {
             $settings = get_transient( $temp_key );
             if ( !empty( $settings ) ) {
@@ -980,8 +1000,10 @@ class Utils {
             'order'      => 'ASC',
             'hide_empty' => false,
         ], $args );
-        // Generate Cache Key
-        $cache_key = md5( 'wpspeedo_team_terms_' . serialize( $args ) );
+        // Generate Cache Key. Core bumps the terms last_changed value whenever a
+        // term is created, edited, deleted or assigned, so stale lists are never
+        // served (also with a persistent object cache).
+        $cache_key = md5( 'wpspeedo_team_terms_' . serialize( $args ) . wp_cache_get_last_changed( 'terms' ) );
         // Get Terms from Cache If Exists for Public Request
         if ( !is_admin() ) {
             $terms = wp_cache_get( $cache_key, 'wps_team' );
@@ -1236,11 +1258,40 @@ class Utils {
         return 'edit.php?post_type=' . Utils::post_type_name();
     }
 
-    public static function clear_shortcodes_cache( $shortcode_id = null ) {
-        wp_cache_delete( 'wps_team_all_shortcodes', 'wps_team' );
-        if ( null !== $shortcode_id ) {
-            wp_cache_delete( "wps_team_shortcode_{$shortcode_id}", 'wps_team' );
+    /**
+     * Object cache key for one shortcode row, or for the list of all rows when
+     * no ID is given. The key carries a version that clear_shortcodes_cache()
+     * bumps, so bulk changes (import, erase, upgrades) can drop every cached
+     * shortcode at once, even when the cache backend cannot flush a group.
+     */
+    public static function get_shortcode_cache_key( $shortcode_id = null ) {
+        $version = wp_cache_get_last_changed( 'wps_team_shortcodes' );
+        if ( null === $shortcode_id ) {
+            return 'wps_team_all_shortcodes:' . $version;
         }
+        return 'wps_team_shortcode_' . absint( $shortcode_id ) . ':' . $version;
+    }
+
+    public static function clear_shortcodes_cache( $shortcode_id = null ) {
+        if ( null !== $shortcode_id ) {
+            wp_cache_delete( self::get_shortcode_cache_key( $shortcode_id ), 'wps_team' );
+        }
+        wp_cache_delete( self::get_shortcode_cache_key(), 'wps_team' );
+        // New version for every shortcode key. Without an ID the caller changed
+        // rows it did not name, so nothing cached before this point is trusted.
+        wp_cache_delete( 'last_changed', 'wps_team_shortcodes' );
+    }
+
+    /**
+     * Drop everything the plugin keeps in the object cache.
+     */
+    public static function flush_plugin_cache() {
+        if ( function_exists( 'wp_cache_flush_group' ) && function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_group' ) ) {
+            wp_cache_flush_group( 'wps_team' );
+        }
+        self::clear_shortcodes_cache();
+        wp_cache_delete( 'last_changed', 'terms' );
+        wp_cache_delete( 'last_changed', 'posts' );
     }
 
     public static function string_to_array( $terms = '' ) {

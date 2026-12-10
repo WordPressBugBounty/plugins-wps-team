@@ -356,7 +356,7 @@ class Export_Import_Manager {
         $conflict_policy = $this->normalize_conflict_policy( $conflict_policy );
 
         // phpcs:ignore WordPress.Security.NonceVerification
-        $dry_run = ! empty( $_REQUEST['dry_run'] ) && wp_validate_boolean( wp_unslash( $_REQUEST['dry_run'] ) );
+        $dry_run = ! empty( $_REQUEST['dry_run'] ) && rest_sanitize_boolean( sanitize_text_field( wp_unslash( $_REQUEST['dry_run'] ) ) );
 
         if ( $dry_run ) {
             $preview = $this->build_import_preview( $json_data, $conflict_policy, $same_site_import );
@@ -764,6 +764,9 @@ class Export_Import_Manager {
 
         Utils::clear_shortcodes_cache();
 
+        // Pages that show an updated shortcode need their asset list rebuilt.
+        do_action( 'wps_shortcode_updated', 0 );
+
     }
 
     private function get_existing_shortcode_id( array $shortcode, string $normalized_name ) {
@@ -774,7 +777,7 @@ class Export_Import_Manager {
         $source_id = isset( $shortcode['id'] ) ? (int) $shortcode['id'] : 0;
         if ( $source_id > 0 ) {
             $row = $wpdb->get_row( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-                $wpdb->prepare( "SELECT id, name FROM {$table} WHERE id = %d LIMIT 1", $source_id ),
+                $wpdb->prepare( "SELECT id, name FROM {$table} WHERE id = %d LIMIT 1", $source_id ), // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is the plugin's own table name.
                 ARRAY_A
             );
 
@@ -787,7 +790,7 @@ class Export_Import_Manager {
         if ( $created_at !== '' && $normalized_name !== '' ) {
             $matched_id = (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
                 $wpdb->prepare(
-                    "SELECT id FROM {$table} WHERE name = %s AND created_at = %s LIMIT 1",
+                    "SELECT id FROM {$table} WHERE name = %s AND created_at = %s LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is the plugin's own table name.
                     $normalized_name,
                     $created_at
                 )

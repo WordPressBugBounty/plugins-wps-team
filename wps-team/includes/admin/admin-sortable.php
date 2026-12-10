@@ -864,7 +864,7 @@ class Admin_Sortable {
         // phpcs:ignore WordPress.Security.NonceVerification
         $object_id = isset( $_POST['id'] ) ? absint( wp_unslash( $_POST['id'] ) ) : 0;
         // phpcs:ignore WordPress.Security.NonceVerification
-        $new_pos   = isset( $_POST['new_position'] ) ? (int) wp_unslash( $_POST['new_position'] ) : 0;
+        $new_pos   = isset( $_POST['new_position'] ) ? intval( wp_unslash( $_POST['new_position'] ) ) : 0;
 
         if ( $object_id <= 0 || $new_pos <= 0 ) {
             wp_send_json_error( [ 'message' => __( 'Invalid move payload.', 'wps-team' ) ], 400 );
@@ -1061,7 +1061,7 @@ class Admin_Sortable {
                 implode( ',', $in_clause )
             );
 
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- Every ID and rank is cast to int above.
             $wpdb->query( $sql );
         }
 
@@ -1099,7 +1099,7 @@ class Admin_Sortable {
                 implode( ',', $in_clause )
             );
 
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- Every ID and rank is cast to int above.
             $wpdb->query( $sql );
         }
 
@@ -1413,7 +1413,7 @@ class Admin_Sortable {
         // phpcs:ignore WordPress.Security.NonceVerification
         if ( empty( $_POST['term_scope'] ) || ! is_array( $_POST['term_scope'] ) ) return null;
 
-        // phpcs:ignore WordPress.Security.NonceVerification
+        // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each field is sanitized below.
         $payload = wp_unslash( $_POST['term_scope'] );
 
         $taxonomy = isset( $payload['taxonomy'] ) ? sanitize_key( $payload['taxonomy'] ) : '';

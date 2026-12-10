@@ -27,6 +27,7 @@ trait AJAX_Handler {
             'purge_cache',
             'get_template_status',
             'get_shortcodes',
+            'get_shortcode_usage',
             'update_shortcode',
             'create_shortcode',
             'delete_shortcode',

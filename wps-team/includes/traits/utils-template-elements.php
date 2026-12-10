@@ -1109,11 +1109,12 @@ trait Utils_Template_Elements
 
     public static function get_all_shortcodes() {
         global $wpdb;
-        $shortcodes = wp_cache_get( 'wps_team_all_shortcodes', 'wps_team' );
+        $cache_key = self::get_shortcode_cache_key();
+        $shortcodes = wp_cache_get( $cache_key, 'wps_team' );
         if ( false === $shortcodes ) {
             $shortcodes = $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}wps_team ORDER BY created_at DESC", ARRAY_A );
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-            wp_cache_set( 'wps_team_all_shortcodes', $shortcodes, 'wps_team' );
+            wp_cache_set( $cache_key, $shortcodes, 'wps_team' );
         }
         return $shortcodes;
     }

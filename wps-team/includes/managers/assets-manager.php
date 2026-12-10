@@ -196,7 +196,7 @@ abstract class Assets_Manager extends Style_Manager {
             return;
         }
         if ( in_array( $this->main_post_id, $this->get_backward_ids() ) ) {
-            update_option( $this->get_save_option_key( $this->main_post_id ), $this->assets );
+            update_option( $this->get_save_option_key( $this->main_post_id ), $this->assets, false );
         } else {
             update_post_meta( $this->main_post_id, $this->get_save_key(), $this->assets );
         }
@@ -207,27 +207,22 @@ abstract class Assets_Manager extends Style_Manager {
             delete_post_meta( $post_id, $this->get_save_key() );
             return;
         }
-        global $wpdb;
-        $ids = $wpdb->get_results( $wpdb->prepare( "SELECT meta_id FROM {$wpdb->postmeta} WHERE meta_key = %s", $this->get_save_key() ) );
-        // phpcs:ignore
-        if ( empty( $ids ) ) {
-            return;
-        }
-        $ids = implode( ',', array_map( 'absint', wp_list_pluck( $ids, 'meta_id' ) ) );
-        $wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_id IN({$ids})" );
-        // phpcs:ignore
+        // Goes through the metadata API so each post's cached meta is cleared
+        // as well; a raw DELETE left stale asset lists in persistent caches.
+        delete_post_meta_by_key( $this->get_save_key() );
     }
 
     public final function purge_assets_data_from_options() {
         global $wpdb;
-        $ids = $wpdb->get_results( $wpdb->prepare( "SELECT option_id FROM {$wpdb->options} WHERE option_name LIKE %s", '%' . $this->get_save_key() . '%' ) );
+        $names = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( $this->get_save_key() ) . '%' ) );
         // phpcs:ignore
-        if ( empty( $ids ) ) {
+        if ( empty( $names ) ) {
             return;
         }
-        $ids = implode( ',', array_map( 'absint', wp_list_pluck( $ids, 'option_id' ) ) );
-        $wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_id IN({$ids})" );
-        // phpcs:ignore
+        // delete_option() also clears the options / alloptions cache.
+        foreach ( $names as $name ) {
+            delete_option( $name );
+        }
     }
 
     public final function widget_updated__purge( $instance ) {

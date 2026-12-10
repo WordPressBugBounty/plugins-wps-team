@@ -147,17 +147,58 @@ class API {
 
     }
 
+    /**
+     * Pages, templates, and widgets that embed the requested shortcodes.
+     *
+     * The scan runs in short admin-ajax steps and is cached. It never runs
+     * on the public site, and it does not load the shortcode list itself.
+     */
+    public function ajax_get_shortcode_usage() {
+        // phpcs:ignore WordPress.Security.NonceVerification -- Nonce checked in handle_request_route().
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each ID goes through absint() below.
+        $raw = isset( $_REQUEST['ids'] ) ? wp_unslash( $_REQUEST['ids'] ) : '';
+
+        if ( is_array( $raw ) ) {
+            $parts = $raw;
+        } else {
+            $parts = explode( ',', (string) $raw );
+        }
+
+        $ids = array_values( array_unique( array_filter( array_map( 'absint', $parts ) ) ) );
+        $ids = array_slice( $ids, 0, 100 );
+
+        // phpcs:ignore WordPress.Security.NonceVerification -- Nonce checked in handle_request_route().
+        if ( ! empty( $_REQUEST['force'] ) ) {
+            Shortcode_Usage::forget_error();
+        }
+
+        try {
+            $state = Shortcode_Usage::advance();
+            wp_send_json_success( Shortcode_Usage::payload( $state, $ids ) );
+        } catch ( \Throwable $e ) {
+            if ( defined( 'WP_DEBUG' ) && WP_DEBUG && defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
+                error_log( 'WPS Team shortcode usage: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            }
+            wp_send_json_error(
+                [
+                    'message' => esc_html__( 'Could not check shortcode usage.', 'wps-team' ),
+                ],
+                500
+            );
+        }
+    }
+
     public function fetch_shortcode( $shortcode_id ) {
 
         global $wpdb;
 
         $shortcode_id = abs($shortcode_id);
 
-        $shortcode = wp_cache_get( "wps_team_shortcode_{$shortcode_id}", 'wps_team' );
+        $shortcode = wp_cache_get( Utils::get_shortcode_cache_key( $shortcode_id ), 'wps_team' );
         if ( false === $shortcode ) {
             $shortcode = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}wps_team WHERE id = %d LIMIT 1", $shortcode_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
             if ( ! empty($shortcode) ) {
-                wp_cache_set( "wps_team_shortcode_{$shortcode_id}", $shortcode, 'wps_team' );
+                wp_cache_set( Utils::get_shortcode_cache_key( $shortcode_id ), $shortcode, 'wps_team' );
             }
         }
 
@@ -295,8 +336,8 @@ class API {
 
         $data['id'] = $wpdb->insert_id;
 
-        wp_cache_set( "wps_team_shortcode_{$wpdb->insert_id}", $data, 'wps_team' );
         Utils::clear_shortcodes_cache();
+        wp_cache_set( Utils::get_shortcode_cache_key( $wpdb->insert_id ), $data, 'wps_team' );
 
         do_action( 'wps_shortcode_created', $wpdb->insert_id );
 
@@ -383,8 +424,8 @@ class API {
 
         $data['id'] = $wpdb->insert_id;
 
-        wp_cache_set( "wps_team_shortcode_{$wpdb->insert_id}", $data, 'wps_team' );
         Utils::clear_shortcodes_cache();
+        wp_cache_set( Utils::get_shortcode_cache_key( $wpdb->insert_id ), $data, 'wps_team' );
 
         do_action( 'wps_shortcode_cloned', $wpdb->insert_id );
 
@@ -398,12 +439,13 @@ class API {
     public function ajax_temp_save_settings() {
 
         // phpcs:ignore WordPress.Security.NonceVerification
-        $temp_key = isset( $_REQUEST['temp_key'] ) ? sanitize_key( wp_unslash( $_REQUEST['temp_key'] ) ) : 0;
+        $temp_key = isset( $_REQUEST['temp_key'] ) ? sanitize_key( wp_unslash( $_REQUEST['temp_key'] ) ) : '';
+        $transient_name = Utils::get_preview_transient_name( $temp_key );
 
         // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput
         $settings = isset( $_REQUEST['settings'] ) ? wp_unslash( $_REQUEST['settings'] ) : [];
 
-        if ( empty($temp_key) ) wp_send_json_error( _x('No temp key provide', 'Editor', 'wps-team'), 400 );
+        if ( empty($transient_name) ) wp_send_json_error( _x('No temp key provide', 'Editor', 'wps-team'), 400 );
         if ( empty($settings) ) wp_send_json_error( _x('No temp settings provided', 'Editor', 'wps-team'), 400 );
 
         $shortcode = $this->validate_shortcode([
@@ -412,11 +454,7 @@ class API {
             'settings' => $settings // Settings will be Sanitized & Validated by Shortcode_Editor class.
         ]);
         
-        delete_transient( $temp_key );
-
-        $settings_value = $shortcode->get_settings_value();
-        
-        set_transient( $temp_key, $settings_value, HOUR_IN_SECONDS );
+        set_transient( $transient_name, $shortcode->get_settings_value(), HOUR_IN_SECONDS );
 
         wp_send_json_success();
     }

@@ -12,6 +12,7 @@ final class Admin {
         add_action( 'admin_enqueue_scripts', [$this, 'meta_box_scripts'], 999 );
         $this->maybe_create_db_table();
         $this->load_editor_template();
+        Shortcode_Usage::register();
         return $this;
     }
 

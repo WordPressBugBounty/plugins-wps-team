@@ -347,6 +347,14 @@ class Data {
             if ( !is_array( $meta_data ) ) {
                 return $post_id;
             }
+            // Only the plugin's own member fields may be written. Any other key
+            // (for example core's protected _oembed_* cache keys) is dropped, so
+            // a Contributor cannot plant arbitrary post meta through this form.
+            $allowed_keys = Utils::get_meta_field_keys();
+            $meta_data = array_intersect_key( $meta_data, array_flip( $allowed_keys ) );
+            if ( empty( $meta_data ) ) {
+                return $post_id;
+            }
             $meta_data = $this->get_validated_meta_data( $post_id, $meta_data );
             // Sanitization & Validation Done
             // First Name & Last Name
@@ -363,9 +371,14 @@ class Data {
                 $meta_data['_education'] = wp_kses_post( wp_unslash( $_POST['_education'] ) );
             }
             foreach ( $meta_data as $meta_key => $meta_value ) {
+                if ( !in_array( $meta_key, $allowed_keys, true ) ) {
+                    continue;
+                }
                 update_post_meta( $post_id, $meta_key, $meta_value );
-                Utils::update_all_posts_meta_vals();
             }
+            // Refresh the cached list of member meta values (e.g. ribbons) once,
+            // after all fields are written, instead of once per field.
+            Utils::update_all_posts_meta_vals();
         }
     }
 
@@ -373,9 +386,19 @@ class Data {
      * Get sanitized meta data
      */
     public function get_sanitize_meta_data( $data = [] ) {
+        if ( !is_array( $data ) ) {
+            return [];
+        }
+        // Build a fresh array that holds only known member fields, each with a
+        // sanitized value. Unknown keys never leave this method.
+        $allowed_keys = Utils::get_meta_field_keys();
+        $clean = [];
         foreach ( $data as $meta_key => $meta_val ) {
+            if ( !in_array( $meta_key, $allowed_keys, true ) ) {
+                continue;
+            }
             if ( $meta_key == '_color' ) {
-                $data[$meta_key] = Utils::normalize_css_color( sanitize_text_field( $meta_val ) );
+                $clean[$meta_key] = Utils::normalize_css_color( sanitize_text_field( $meta_val ) );
                 continue;
             }
             if ( in_array( $meta_key, [
@@ -390,24 +413,24 @@ class Data {
                 '_fax',
                 '_address'
             ] ) ) {
-                $data[$meta_key] = sanitize_text_field( $meta_val );
+                $clean[$meta_key] = sanitize_text_field( $meta_val );
                 continue;
             }
             if ( $meta_key == '_skills_with_value' ) {
-                $data[$meta_key] = wp_validate_boolean( $meta_val );
+                $clean[$meta_key] = wp_validate_boolean( $meta_val );
                 continue;
             }
             if ( $meta_key == '_email' ) {
-                $data[$meta_key] = sanitize_email( $meta_val );
+                $clean[$meta_key] = sanitize_email( $meta_val );
                 continue;
             }
             if ( $meta_key == '_website' ) {
-                $data[$meta_key] = sanitize_url( $meta_val );
+                $clean[$meta_key] = sanitize_url( $meta_val );
                 continue;
             }
             if ( $meta_key == '_social_links' ) {
                 if ( !is_array( $meta_val ) ) {
-                    $data[$meta_key] = [];
+                    $clean[$meta_key] = [];
                     continue;
                 }
                 foreach ( $meta_val as &$s_link ) {
@@ -423,12 +446,12 @@ class Data {
                 $meta_val = array_values( array_filter( $meta_val, function ( $s_link ) {
                     return !empty( $s_link['social_icon'] ) || !empty( $s_link['social_link'] );
                 } ) );
-                $data[$meta_key] = $meta_val;
+                $clean[$meta_key] = $meta_val;
                 continue;
             }
             if ( $meta_key == '_skills' ) {
                 if ( !is_array( $meta_val ) ) {
-                    $data[$meta_key] = [];
+                    $clean[$meta_key] = [];
                     continue;
                 }
                 $skills_with_values = true;
@@ -455,11 +478,16 @@ class Data {
                 $meta_val = array_values( array_filter( $meta_val, function ( $skill ) {
                     return !empty( $skill['skill_name'] ) || !empty( $skill['skill_val'] );
                 } ) );
-                $data[$meta_key] = $meta_val;
+                $clean[$meta_key] = $meta_val;
                 continue;
             }
+            // Any other known field (for example an empty price) is kept only
+            // as plain text; structured values for unknown shapes are dropped.
+            if ( is_scalar( $meta_val ) ) {
+                $clean[$meta_key] = sanitize_text_field( (string) $meta_val );
+            }
         }
-        return $data;
+        return $clean;
     }
 
     /*
